@@ -127,7 +127,7 @@
   .who .name{ font-size:.9rem; font-weight:500; }
   .who .party{ font-size:.72rem; color:var(--fg-muted); font-family:'IBM Plex Mono',monospace; }
   .track{ position:relative; height:22px; background:var(--bg-elev); border-radius:2px; overflow:hidden; }
-  .fill{ position:absolute; top:0; left:0; height:100%; width:0%; border-radius:2px; transition:width 1.1s cubic-bezier(.2,.7,.2,1); }
+  .fill{ position:absolute; top:0; left:0; height:100%; width:0%; border-radius:2px; transition:width 1.1s cubic-bezier(.2,.7,.2,1), filter .18s ease; }
   .range{
     position:absolute; top:0; height:100%; background:rgba(0,0,0,0.14); mix-blend-mode:multiply;
   }
@@ -139,7 +139,7 @@
   .qrow{ display:grid; grid-template-columns:150px 1fr 60px; align-items:center; gap:16px; padding:9px 0; border-bottom:1px solid var(--rule); }
   .qrow:last-child{border-bottom:none;}
   .qtrack{ height:9px; background:var(--bg-elev); border-radius:100px; overflow:hidden; }
-  .qfill{ height:100%; width:0%; border-radius:100px; transition:width 1.1s cubic-bezier(.2,.7,.2,1); }
+  .qfill{ height:100%; width:0%; border-radius:100px; transition:width 1.1s cubic-bezier(.2,.7,.2,1), filter .18s ease; }
   .qpct{ font-family:'IBM Plex Mono',monospace; font-size:.82rem; text-align:right; }
 
   /* Legend */
@@ -155,7 +155,7 @@
   .pairing-names .vs{ color:var(--fg-muted); font-style:italic; font-size:.9em; margin:0 6px;}
   .pairing-freq{ font-family:'IBM Plex Mono',monospace; font-size:.78rem; color:var(--fg-muted); }
   .duel-bar{ display:flex; height:26px; border-radius:3px; overflow:hidden; margin-top:10px; }
-  .duel-seg{ display:flex; align-items:center; font-family:'IBM Plex Mono',monospace; font-size:.78rem; color:#fff; padding-left:8px; transition:width 1s ease;}
+  .duel-seg{ display:flex; align-items:center; font-family:'IBM Plex Mono',monospace; font-size:.78rem; color:#fff; padding-left:8px; transition:width 1s ease, filter .18s ease;}
 
   /* Final ranking */
   .final-row{ display:grid; grid-template-columns:44px 1fr 100px; align-items:center; gap:16px; padding:16px 0; border-bottom:1px solid var(--rule); }
@@ -166,6 +166,18 @@
   .final-pct{ font-family:'Fraunces',serif; font-style:italic; font-size:1.7rem; text-align:right; }
   .final-pct small{ font-family:'IBM Plex Mono',monospace; font-style:normal; font-size:.55em; color:var(--fg-muted); display:block; }
 
+  .row,.qrow,.pairing,.final-row,.simulation-duel{transition:background .18s ease;}
+  .row:hover,.qrow:hover,.pairing:hover,.final-row:hover,.simulation-duel:hover{background:var(--bg-elev);}
+  .row:hover .fill,.qrow:hover .qfill,.pairing:hover .duel-seg,.simulation-duel-bar:hover .simulation-duel-seg{filter:brightness(1.14) saturate(1.08);}
+  .has-tooltip:focus-visible{outline:2px solid var(--gold); outline-offset:3px;}
+  .chart-tooltip{
+    position:fixed; z-index:1000; max-width:290px; padding:10px 12px; border-radius:4px;
+    background:var(--fg); color:var(--bg); box-shadow:0 6px 24px rgba(0,0,0,.18);
+    font-family:'IBM Plex Mono',monospace; font-size:.72rem; line-height:1.55; pointer-events:none;
+  }
+  .chart-tooltip[hidden]{display:none;}
+  .chart-tooltip strong{font-family:'Inter',sans-serif; font-size:.82rem;}
+
   .victory-panel{
     display:grid; grid-template-columns:minmax(0,1.35fr) minmax(230px,.65fr);
     gap:28px; align-items:center; margin:34px 0 42px; padding:26px;
@@ -173,15 +185,33 @@
   }
   .victory-hexagon{min-width:0;}
   .victory-hexagon svg{display:block; width:100%; height:auto;}
-  .victory-sector{stroke:var(--bg-elev); stroke-width:2;}
-  .victory-outline{fill:none; stroke:var(--rule-strong); stroke-width:1.5;}
-  .victory-point{stroke:var(--bg-elev); stroke-width:.45;}
+  .victory-sector{
+    stroke:var(--bg-elev); stroke-width:2; cursor:pointer; outline:none;
+    transition:opacity .18s ease, fill-opacity .18s ease, stroke .18s ease;
+  }
+  .victory-sector:hover,.victory-sector:focus-visible,.victory-sector.is-active{fill-opacity:.28; stroke:var(--fg);}
+  .victory-outline{fill:none; stroke:var(--rule-strong); stroke-width:1.5; pointer-events:none;}
+  .victory-point{
+    stroke:var(--bg-elev); stroke-width:.45; cursor:pointer; transform-box:fill-box; transform-origin:center;
+    transition:opacity .18s ease, transform .18s ease, filter .18s ease;
+  }
+  .victory-point:hover{transform:scale(1.8); filter:brightness(1.2);}
+  .victory-sector.is-muted,.victory-point.is-muted{opacity:.14;}
   .victory-sector-label{
     fill:var(--fg-muted); font-family:'IBM Plex Mono',monospace; font-size:11px;
-    text-anchor:middle; dominant-baseline:middle;
+    text-anchor:middle; dominant-baseline:middle; pointer-events:none;
   }
-  .victory-list{display:flex; flex-direction:column; gap:14px; margin:0; padding:0; list-style:none;}
-  .victory-item{display:grid; grid-template-columns:12px 1fr auto; gap:10px; align-items:start;}
+  .victory-list{display:flex; flex-direction:column; gap:8px; margin:0; padding:0; list-style:none;}
+  .victory-legend-item{display:flex;}
+  .victory-item{
+    display:grid; grid-template-columns:12px 1fr auto; gap:10px; align-items:start; width:100%;
+    padding:8px; border:1px solid transparent; border-radius:4px; background:transparent; color:inherit;
+    font:inherit; text-align:left; cursor:pointer;
+    transition:opacity .18s ease, background .18s ease, border-color .18s ease;
+  }
+  .victory-item:hover,.victory-item:focus-visible,.victory-item.is-active{background:var(--bg); border-color:var(--rule-strong);}
+  .victory-item.is-active{border-color:var(--gold);}
+  .victory-item.is-muted{opacity:.35;}
   .victory-swatch{width:10px; height:10px; border-radius:50%; margin-top:5px;}
   .victory-name{font-size:.86rem; font-weight:500; line-height:1.35;}
   .victory-party{
@@ -193,6 +223,9 @@
   .victory-note{
     grid-column:1/-1; margin:0; padding-top:16px; border-top:1px solid var(--rule);
     color:var(--fg-muted); font-family:'IBM Plex Mono',monospace; font-size:.7rem; line-height:1.6;
+  }
+  @media(prefers-reduced-motion:reduce){
+    .fill,.qfill,.duel-seg,.simulation-duel-seg,.victory-sector,.victory-point,.victory-item{transition:none;}
   }
 
   /* Draw / simulation */
@@ -282,7 +315,7 @@
     font-family: 'IBM Plex Mono', monospace;
     font-size: 0.8rem;
     color: #fff;
-    transition: width 1s ease;
+    transition: width 1s ease, filter .18s ease;
   }
 
   /* Methodology */
@@ -320,6 +353,8 @@
 </style>
 </head>
 <body>
+
+<div id="chartTooltip" class="chart-tooltip" role="tooltip" hidden></div>
 
 <div class="topbar">
   <button class="toggle" id="themeToggle" aria-label="Changer de thème">🌙</button>
@@ -368,8 +403,8 @@
   <p class="sec-intro">Part des simulations remportée par chaque candidat, tous scénarios confondus. L'hexagone représente les six candidats ayant les plus grandes chances de victoire.</p>
   <div class="victory-panel">
     <div id="victoryHexagon" class="victory-hexagon"></div>
-    <ul id="victoryLegend" class="victory-list"></ul>
-    <p class="victory-note">1 point = 0,5 % de chances de victoire. Le nombre de points est arrondi à l'entier le plus proche ; le pourcentage exact de chaque candidat reste affiché dans la légende.</p>
+    <ul id="victoryLegend" class="victory-list" aria-label="Candidats favoris"></ul>
+    <p class="victory-note">Survole les graphiques pour afficher le détail. Clique sur un secteur, un point ou un nom pour isoler un candidat ; clique à nouveau pour réinitialiser. 1 point = 0,5 % de chances de victoire, avec arrondi à l'entier le plus proche.</p>
   </div>
   <div id="finalList"></div>
 </section>
@@ -661,6 +696,79 @@
 
   function fmt1(x){ return x.toFixed(1).replace('.',','); }
 
+  var tooltip = document.getElementById('chartTooltip');
+  var activeCandidateIndex = null;
+
+  function positionTooltip(event){
+    var x = event.clientX;
+    var y = event.clientY;
+    if(typeof x !== 'number' || typeof y !== 'number'){
+      var rect = event.currentTarget.getBoundingClientRect();
+      x = rect.left + rect.width / 2;
+      y = rect.top;
+    }
+    var left = x + 16;
+    var top = y + 16;
+    if(left + tooltip.offsetWidth > window.innerWidth - 8) left = x - tooltip.offsetWidth - 16;
+    if(top + tooltip.offsetHeight > window.innerHeight - 8) top = y - tooltip.offsetHeight - 16;
+    tooltip.style.left = Math.max(8, left) + 'px';
+    tooltip.style.top = Math.max(8, top) + 'px';
+  }
+
+  function showTooltip(event, content){
+    tooltip.innerHTML = content;
+    tooltip.hidden = false;
+    positionTooltip(event);
+  }
+
+  function hideTooltip(){
+    tooltip.hidden = true;
+  }
+
+  function bindTooltip(element, content, label){
+    element.classList.add('has-tooltip');
+    if(label) element.setAttribute('aria-label', label);
+    if(element.tagName !== 'BUTTON') element.setAttribute('tabindex', '0');
+    element.addEventListener('mouseenter', function(event){ showTooltip(event, content); });
+    element.addEventListener('mousemove', positionTooltip);
+    element.addEventListener('mouseleave', hideTooltip);
+    element.addEventListener('focus', function(event){ showTooltip(event, content); });
+    element.addEventListener('blur', hideTooltip);
+  }
+
+  function candidateTooltip(candidate, pointCount, isPoint){
+    var content = '<strong>'+candidate.name+'</strong><br>'+candidate.party+'<br>'+
+      fmt1(candidate.winPct)+' % de victoires<br>'+pointCount+' point'+(pointCount > 1 ? 's' : '')+' × 0,5 %';
+    if(isPoint) content += '<br>Ce point représente 0,5 %';
+    return content;
+  }
+
+  function setCandidateSelection(index, container, legend){
+    activeCandidateIndex = activeCandidateIndex === index ? null : index;
+    var nodes = container.querySelectorAll('[data-candidate]');
+    Array.prototype.forEach.call(nodes, function(node){
+      var nodeIndex = Number(node.getAttribute('data-candidate'));
+      var active = activeCandidateIndex === nodeIndex;
+      var muted = activeCandidateIndex !== null && !active;
+      node.classList.toggle('is-active', active);
+      node.classList.toggle('is-muted', muted);
+      if(node.classList.contains('victory-sector')) node.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    var buttons = legend.querySelectorAll('.victory-item');
+    Array.prototype.forEach.call(buttons, function(button){
+      var active = activeCandidateIndex === Number(button.getAttribute('data-candidate'));
+      var muted = activeCandidateIndex !== null && !active;
+      button.classList.toggle('is-active', active);
+      button.classList.toggle('is-muted', muted);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function candidateEventTarget(target){
+    if(!target || !target.closest) return null;
+    return target.closest('[data-candidate]');
+  }
+
   /* ---------------- RENDER ---------------- */
   function renderRound1(){
     var el = document.getElementById('round1List');
@@ -677,6 +785,7 @@
         '<div class="track"><div class="fill" data-w="'+widthPct+'" style="background:'+colorFor(c.pos)+'"></div>'+
           '<div class="range" style="left:'+lowPct+'%; width:'+(highPct-lowPct).toFixed(1)+'%;"></div></div>'+
         '<div class="pct">'+fmt1(c.mean)+' %<span class="rng">'+fmt1(c.lowMargin)+'–'+fmt1(c.highMargin)+'</span></div>';
+      bindTooltip(row, '<strong>'+c.name+'</strong><br>'+c.party+'<br>Moyenne : '+fmt1(c.mean)+' %<br>Fourchette : '+fmt1(c.lowMargin)+'–'+fmt1(c.highMargin)+' %', c.name+' : moyenne '+fmt1(c.mean)+' %');
       el.appendChild(row);
     });
     requestAnimationFrame(function(){
@@ -704,6 +813,7 @@
         '<div class="who"><span class="name">'+c.name+'</span></div>'+
         '<div class="qtrack"><div class="qfill" data-w="'+c.qualPct.toFixed(1)+'" style="background:'+colorFor(c.pos)+'"></div></div>'+
         '<div class="qpct">'+fmt1(c.qualPct)+' %</div>';
+      bindTooltip(row, '<strong>'+c.name+'</strong><br>Qualification : '+fmt1(c.qualPct)+' % des simulations', c.name+' : qualification '+fmt1(c.qualPct)+' %');
       el.appendChild(row);
     });
     requestAnimationFrame(function(){
@@ -728,6 +838,7 @@
           '<div class="duel-seg" data-w="'+left.share.toFixed(1)+'" style="background:'+colorFor(left.pos)+'; width:0%;">'+fmt1(left.share)+' %</div>'+
           '<div class="duel-seg" data-w="'+right.share.toFixed(1)+'" style="background:'+colorFor(right.pos)+'; width:0%; justify-content:flex-end; padding-right:8px; padding-left:0;">'+fmt1(right.share)+' %</div>'+
         '</div>';
+      bindTooltip(div, '<strong>'+left.name+' vs '+right.name+'</strong><br>'+fmt1(left.share)+' % / '+fmt1(right.share)+' %<br>Fréquence : '+fmt1(p.freqPct)+' % des simulations', left.name+' contre '+right.name+' : '+fmt1(p.freqPct)+' % des simulations');
       el.appendChild(div);
     });
     requestAnimationFrame(function(){
@@ -773,8 +884,9 @@
     var radius = 240;
     var vertices = candidates.map(function(_, index){ return hexagonVertex(center, radius, index); });
     var outline = vertices.map(function(point){ return point.x.toFixed(2)+','+point.y.toFixed(2); }).join(' ');
-    var svg = '<svg viewBox="0 0 600 600" role="img" aria-label="Chances de victoire des six candidats favoris, avec un point par tranche de 0,5 %">';
+    var svg = '<svg viewBox="0 0 600 600" role="group" aria-label="Chances de victoire des six candidats favoris. Chaque point représente 0,5 %.">';
     var labels = '';
+    activeCandidateIndex = null;
     legend.innerHTML = '';
 
     candidates.forEach(function(candidate, index){
@@ -786,24 +898,65 @@
       var pointRadius = Math.max(2.4, Math.min(5, 64 / Math.max(1, Math.ceil((Math.sqrt(8 * pointCount + 1) - 1) / 2))));
       var path = 'M '+center.x+' '+center.y+' L '+start.x.toFixed(2)+' '+start.y.toFixed(2)+' L '+end.x.toFixed(2)+' '+end.y.toFixed(2)+' Z';
       var rank = String(index + 1).padStart(2, '0');
-      svg += '<path class="victory-sector" d="'+path+'" fill="'+color+'" fill-opacity="0.12"><title>'+rank+' — '+candidate.name+' : '+fmt1(candidate.winPct)+' %</title></path>';
+      svg += '<path class="victory-sector" data-candidate="'+index+'" tabindex="0" role="button" aria-pressed="false" aria-label="Isoler '+candidate.name+'" d="'+path+'" fill="'+color+'" fill-opacity="0.12"></path>';
       points.forEach(function(point){
-        svg += '<circle class="victory-point" cx="'+point.x.toFixed(2)+'" cy="'+point.y.toFixed(2)+'" r="'+pointRadius.toFixed(2)+'" fill="'+color+'"></circle>';
+        svg += '<circle class="victory-point" data-candidate="'+index+'" aria-hidden="true" cx="'+point.x.toFixed(2)+'" cy="'+point.y.toFixed(2)+'" r="'+pointRadius.toFixed(2)+'" fill="'+color+'"></circle>';
       });
       var label = hexagonVertex(center, 268, index + 0.5);
       labels += '<text class="victory-sector-label" x="'+label.x.toFixed(2)+'" y="'+label.y.toFixed(2)+'">'+rank+'</text>';
 
       var item = document.createElement('li');
-      item.className = 'victory-item';
-      item.innerHTML =
+      item.className = 'victory-legend-item';
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'victory-item';
+      button.setAttribute('data-candidate', index);
+      button.setAttribute('aria-pressed', 'false');
+      button.innerHTML =
         '<span class="victory-swatch" style="background:'+color+'"></span>'+
         '<div class="victory-name">'+rank+' · '+candidate.name+'<span class="victory-party">'+candidate.party+'</span></div>'+
         '<div class="victory-value">'+fmt1(candidate.winPct)+' %<span class="victory-points">'+points.length+' point'+(points.length > 1 ? 's' : '')+'</span></div>';
+      bindTooltip(button, candidateTooltip(candidate, pointCount, false), candidate.name+' : '+fmt1(candidate.winPct)+' % de victoires');
+      button.addEventListener('click', function(){
+        setCandidateSelection(index, container, legend);
+        hideTooltip();
+      });
+      item.appendChild(button);
       legend.appendChild(item);
     });
 
     svg += '<polygon class="victory-outline" points="'+outline+'"></polygon>'+labels+'</svg>';
     container.innerHTML = svg;
+    container.onmousemove = function(event){
+      var target = candidateEventTarget(event.target);
+      if(!target){ hideTooltip(); return; }
+      var index = Number(target.getAttribute('data-candidate'));
+      var candidate = candidates[index];
+      var pointCount = Math.round(candidate.winPct / 0.5);
+      showTooltip(event, candidateTooltip(candidate, pointCount, target.classList.contains('victory-point')));
+    };
+    container.onmouseleave = hideTooltip;
+    container.onclick = function(event){
+      var target = candidateEventTarget(event.target);
+      if(!target) return;
+      setCandidateSelection(Number(target.getAttribute('data-candidate')), container, legend);
+      hideTooltip();
+    };
+    container.onfocusin = function(event){
+      var target = candidateEventTarget(event.target);
+      if(!target) return;
+      var index = Number(target.getAttribute('data-candidate'));
+      var candidate = candidates[index];
+      showTooltip(event, candidateTooltip(candidate, Math.round(candidate.winPct / 0.5), false));
+    };
+    container.onfocusout = hideTooltip;
+    container.onkeydown = function(event){
+      if(event.key !== 'Enter' && event.key !== ' ') return;
+      var target = candidateEventTarget(event.target);
+      if(!target || !target.classList.contains('victory-sector')) return;
+      event.preventDefault();
+      setCandidateSelection(Number(target.getAttribute('data-candidate')), container, legend);
+    };
   }
 
   function renderFinal(){
@@ -821,6 +974,7 @@
         '<div class="final-rank">'+String(rank).padStart(2,'0')+'</div>'+
         '<div class="final-name">'+c.name+'<span class="p">'+c.party+'</span></div>'+
         '<div class="final-pct" style="color:'+colorFor(c.pos)+'">'+fmt1(c.winPct)+'<small>% des simulations</small></div>';
+      bindTooltip(row, '<strong>'+c.name+'</strong><br>'+c.party+'<br>Victoire : '+fmt1(c.winPct)+' % des simulations', c.name+' : '+fmt1(c.winPct)+' % de victoires');
       el.appendChild(row);
     });
   }
@@ -847,6 +1001,7 @@
         '<div class="who"><span class="name">' + candidate.name + '</span><span class="party">' + candidate.party + '</span></div>' +
         '<div class="track"><div class="fill" data-w="' + widthPct + '" style="background:' + colorFor(candidate.pos) + '"></div></div>' +
         '<div class="pct">' + fmt1(candidate.score) + ' %</div>';
+      bindTooltip(row, '<strong>'+candidate.name+'</strong><br>'+candidate.party+'<br>Score : '+fmt1(candidate.score)+' %<br>Simulation n° '+simulation.id, candidate.name+' : '+fmt1(candidate.score)+' % dans la simulation '+simulation.id);
       round1Div.appendChild(row);
     });
     container.appendChild(round1Div);
@@ -872,6 +1027,7 @@
     seg1.style.width = '0%';
     seg1.dataset.w = simulation.round2.candidate1.score.toFixed(1);
     seg1.innerHTML = fmt1(simulation.round2.candidate1.score) + ' %';
+    bindTooltip(seg1, '<strong>'+simulation.round2.candidate1.name+'</strong><br>'+simulation.round2.candidate1.party+'<br>Second tour : '+fmt1(simulation.round2.candidate1.score)+' %<br>Simulation n° '+simulation.id, simulation.round2.candidate1.name+' : '+fmt1(simulation.round2.candidate1.score)+' % au second tour');
     duelBar.appendChild(seg1);
 
     var seg2 = document.createElement('div');
@@ -883,6 +1039,7 @@
     seg2.style.paddingLeft = '0';
     seg2.dataset.w = simulation.round2.candidate2.score.toFixed(1);
     seg2.innerHTML = fmt1(simulation.round2.candidate2.score) + ' %';
+    bindTooltip(seg2, '<strong>'+simulation.round2.candidate2.name+'</strong><br>'+simulation.round2.candidate2.party+'<br>Second tour : '+fmt1(simulation.round2.candidate2.score)+' %<br>Simulation n° '+simulation.id, simulation.round2.candidate2.name+' : '+fmt1(simulation.round2.candidate2.score)+' % au second tour');
     duelBar.appendChild(seg2);
 
     duelDiv.appendChild(duelBar);
