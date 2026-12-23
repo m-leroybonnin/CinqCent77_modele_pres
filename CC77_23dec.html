@@ -166,6 +166,35 @@
   .final-pct{ font-family:'Fraunces',serif; font-style:italic; font-size:1.7rem; text-align:right; }
   .final-pct small{ font-family:'IBM Plex Mono',monospace; font-style:normal; font-size:.55em; color:var(--fg-muted); display:block; }
 
+  .victory-panel{
+    display:grid; grid-template-columns:minmax(0,1.35fr) minmax(230px,.65fr);
+    gap:28px; align-items:center; margin:34px 0 42px; padding:26px;
+    background:var(--bg-elev); border-radius:6px;
+  }
+  .victory-hexagon{min-width:0;}
+  .victory-hexagon svg{display:block; width:100%; height:auto;}
+  .victory-sector{stroke:var(--bg-elev); stroke-width:2;}
+  .victory-outline{fill:none; stroke:var(--rule-strong); stroke-width:1.5;}
+  .victory-point{stroke:var(--bg-elev); stroke-width:.45;}
+  .victory-sector-label{
+    fill:var(--fg-muted); font-family:'IBM Plex Mono',monospace; font-size:11px;
+    text-anchor:middle; dominant-baseline:middle;
+  }
+  .victory-list{display:flex; flex-direction:column; gap:14px; margin:0; padding:0; list-style:none;}
+  .victory-item{display:grid; grid-template-columns:12px 1fr auto; gap:10px; align-items:start;}
+  .victory-swatch{width:10px; height:10px; border-radius:50%; margin-top:5px;}
+  .victory-name{font-size:.86rem; font-weight:500; line-height:1.35;}
+  .victory-party{
+    display:block; margin-top:3px; color:var(--fg-muted); font-family:'IBM Plex Mono',monospace;
+    font-size:.66rem; font-weight:400; line-height:1.45;
+  }
+  .victory-value{font-family:'IBM Plex Mono',monospace; font-size:.78rem; text-align:right; white-space:nowrap;}
+  .victory-points{display:block; margin-top:3px; color:var(--fg-muted); font-size:.64rem;}
+  .victory-note{
+    grid-column:1/-1; margin:0; padding-top:16px; border-top:1px solid var(--rule);
+    color:var(--fg-muted); font-family:'IBM Plex Mono',monospace; font-size:.7rem; line-height:1.6;
+  }
+
   /* Draw / simulation */
   .drawbox{
     background:var(--bg-elev); border-radius:6px; padding:32px 30px; margin-bottom:40px;
@@ -283,6 +312,7 @@
   @media(max-width:640px){
     .row, .qrow{ grid-template-columns:110px 1fr 70px; gap:10px; }
     .final-row{ grid-template-columns:32px 1fr 78px; }
+    .victory-panel{grid-template-columns:1fr; gap:22px; padding:18px;}
     .simulation-nav{
       margin-bottom: 16px;
     }
@@ -335,7 +365,12 @@
 
 <section id="resultat">
   <div class="sec-head"><span class="sec-num">04 —</span><h2 class="sec-title">Qui remporte l'Élysée</h2></div>
-  <p class="sec-intro">Part des simulations remportée par chaque candidat, tous scénarios confondus.</p>
+  <p class="sec-intro">Part des simulations remportée par chaque candidat, tous scénarios confondus. L'hexagone représente les six candidats ayant les plus grandes chances de victoire.</p>
+  <div class="victory-panel">
+    <div id="victoryHexagon" class="victory-hexagon"></div>
+    <ul id="victoryLegend" class="victory-list"></ul>
+    <p class="victory-note">1 point = 0,5 % de chances de victoire. Le nombre de points est arrondi à l'entier le plus proche ; le pourcentage exact de chaque candidat reste affiché dans la légende.</p>
+  </div>
   <div id="finalList"></div>
 </section>
 
@@ -700,10 +735,82 @@
     });
   }
 
+  function hexagonVertex(center, radius, index){
+    var angle = (-90 + index * 60) * Math.PI / 180;
+    return {
+      x: center.x + radius * Math.cos(angle),
+      y: center.y + radius * Math.sin(angle)
+    };
+  }
+
+  function buildSectorPoints(center, start, end, count){
+    if(count === 0) return [];
+    var divisions = Math.max(1, Math.ceil((Math.sqrt(8 * count + 1) - 1) / 2));
+    var points = [];
+    for(var i = 0; i < divisions; i++){
+      for(var j = 0; j < divisions - i; j++){
+        var u = (i + 1/3) / divisions;
+        var v = (j + 1/3) / divisions;
+        points.push({
+          x: center.x + u * (start.x - center.x) + v * (end.x - center.x),
+          y: center.y + u * (start.y - center.y) + v * (end.y - center.y)
+        });
+      }
+    }
+    if(points.length === count) return points;
+    var sampled = [];
+    for(var k = 0; k < count; k++){
+      var index = Math.min(points.length - 1, Math.floor((k + 0.5) * points.length / count));
+      sampled.push(points[index]);
+    }
+    return sampled;
+  }
+
+  function renderVictoryHexagon(candidates){
+    var container = document.getElementById('victoryHexagon');
+    var legend = document.getElementById('victoryLegend');
+    var center = {x:300, y:300};
+    var radius = 240;
+    var vertices = candidates.map(function(_, index){ return hexagonVertex(center, radius, index); });
+    var outline = vertices.map(function(point){ return point.x.toFixed(2)+','+point.y.toFixed(2); }).join(' ');
+    var svg = '<svg viewBox="0 0 600 600" role="img" aria-label="Chances de victoire des six candidats favoris, avec un point par tranche de 0,5 %">';
+    var labels = '';
+    legend.innerHTML = '';
+
+    candidates.forEach(function(candidate, index){
+      var color = colorFor(candidate.pos);
+      var start = vertices[index];
+      var end = vertices[(index + 1) % vertices.length];
+      var pointCount = Math.round(candidate.winPct / 0.5);
+      var points = buildSectorPoints(center, start, end, pointCount);
+      var pointRadius = Math.max(2.4, Math.min(5, 64 / Math.max(1, Math.ceil((Math.sqrt(8 * pointCount + 1) - 1) / 2))));
+      var path = 'M '+center.x+' '+center.y+' L '+start.x.toFixed(2)+' '+start.y.toFixed(2)+' L '+end.x.toFixed(2)+' '+end.y.toFixed(2)+' Z';
+      var rank = String(index + 1).padStart(2, '0');
+      svg += '<path class="victory-sector" d="'+path+'" fill="'+color+'" fill-opacity="0.12"><title>'+rank+' — '+candidate.name+' : '+fmt1(candidate.winPct)+' %</title></path>';
+      points.forEach(function(point){
+        svg += '<circle class="victory-point" cx="'+point.x.toFixed(2)+'" cy="'+point.y.toFixed(2)+'" r="'+pointRadius.toFixed(2)+'" fill="'+color+'"></circle>';
+      });
+      var label = hexagonVertex(center, 268, index + 0.5);
+      labels += '<text class="victory-sector-label" x="'+label.x.toFixed(2)+'" y="'+label.y.toFixed(2)+'">'+rank+'</text>';
+
+      var item = document.createElement('li');
+      item.className = 'victory-item';
+      item.innerHTML =
+        '<span class="victory-swatch" style="background:'+color+'"></span>'+
+        '<div class="victory-name">'+rank+' · '+candidate.name+'<span class="victory-party">'+candidate.party+'</span></div>'+
+        '<div class="victory-value">'+fmt1(candidate.winPct)+' %<span class="victory-points">'+points.length+' point'+(points.length > 1 ? 's' : '')+'</span></div>';
+      legend.appendChild(item);
+    });
+
+    svg += '<polygon class="victory-outline" points="'+outline+'"></polygon>'+labels+'</svg>';
+    container.innerHTML = svg;
+  }
+
   function renderFinal(){
     var el = document.getElementById('finalList');
     el.innerHTML = '';
     var order = FINAL_DATA.slice().sort(function(a,b){return b.winPct-a.winPct;});
+    renderVictoryHexagon(order.slice(0, 6));
     var rank = 0;
     order.forEach(function(c){
       if(c.winPct < 0.05) return;
