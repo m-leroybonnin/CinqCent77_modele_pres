@@ -5,19 +5,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CinqCent77 - Présidentielle 2027 — Simulateur — 1er et 2nd tour</title>
-<meta name="description" content="Affichage statique de simulations électorales pour la présidentielle 2027.">
+<meta name="description" content="Résultats de simulations électorales Monte-Carlo pour la présidentielle 2027.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,450;0,9..144,600;1,9..144,450;1,9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   /* Le CSS reste identique à la version précédente */
   :root{
-    --bg:#F5F1E7;
-    --bg-elev:#EBE5D5;
-    --fg:#181812;
-    --fg-muted:#6b6656;
-    --rule: rgba(24,24,18,0.15);
-    --rule-strong: rgba(24,24,18,0.34);
+    --bg:#F6F7F9;
+    --track:#E3E7EC;
+    --hover:#EBEFF3;
+    --fg:#191C20;
+    --fg-muted:#646B75;
+    --rule: rgba(25,28,32,0.12);
+    --rule-strong: rgba(25,28,32,0.28);
     --gold:#a8823f;
     --navy:#1E3350;
     --c1:#7C2E3F;
@@ -28,12 +29,13 @@
     --shadow: 0 1px 0 rgba(0,0,0,0.04);
   }
   html.dark{
-    --bg:#111014;
-    --bg-elev:#1B1A1F;
-    --fg:#EDE9DD;
-    --fg-muted:#8f897a;
-    --rule: rgba(237,233,221,0.14);
-    --rule-strong: rgba(237,233,221,0.30);
+    --bg:#101216;
+    --track:#272C33;
+    --hover:#1C232B;
+    --fg:#ECEEF1;
+    --fg-muted:#969DA8;
+    --rule: rgba(236,238,241,0.12);
+    --rule-strong: rgba(236,238,241,0.28);
     --gold:#c9a35f;
     --navy:#5f7ea3;
     --c1:#a5495c;
@@ -104,7 +106,7 @@
     background:var(--bg); padding:26px 24px; cursor:pointer; text-decoration:none; color:inherit;
     transition:background .2s ease;
   }
-  .card:hover{background:var(--bg-elev);}
+  .card:hover{background:var(--hover);}
   .card .k{font-family:'Fraunces',serif; font-style:italic; font-size:1.35rem; display:block; margin-bottom:6px;}
   .card .d{font-size:.88rem; color:var(--fg-muted); line-height:1.5;}
   @media(max-width:640px){ .cards{grid-template-columns:1fr;} }
@@ -126,8 +128,8 @@
   .who{ display:flex; flex-direction:column; gap:2px; }
   .who .name{ font-size:.9rem; font-weight:500; }
   .who .party{ font-size:.72rem; color:var(--fg-muted); font-family:'IBM Plex Mono',monospace; }
-  .track{ position:relative; height:22px; background:var(--bg-elev); border-radius:2px; overflow:hidden; }
-  .fill{ position:absolute; top:0; left:0; height:100%; width:0%; border-radius:2px; transition:width 1.1s cubic-bezier(.2,.7,.2,1); }
+  .track{ position:relative; height:22px; background:var(--track); border-radius:2px; overflow:hidden; }
+  .fill{ position:absolute; top:0; left:0; height:100%; width:0%; border-radius:2px; transition:width 1.1s cubic-bezier(.2,.7,.2,1), filter .18s ease; }
   .range{
     position:absolute; top:0; height:100%; background:rgba(0,0,0,0.14); mix-blend-mode:multiply;
   }
@@ -138,8 +140,8 @@
   /* Qualification bars */
   .qrow{ display:grid; grid-template-columns:150px 1fr 60px; align-items:center; gap:16px; padding:9px 0; border-bottom:1px solid var(--rule); }
   .qrow:last-child{border-bottom:none;}
-  .qtrack{ height:9px; background:var(--bg-elev); border-radius:100px; overflow:hidden; }
-  .qfill{ height:100%; width:0%; border-radius:100px; transition:width 1.1s cubic-bezier(.2,.7,.2,1); }
+  .qtrack{ height:9px; background:var(--track); border-radius:100px; overflow:hidden; }
+  .qfill{ height:100%; width:0%; border-radius:100px; transition:width 1.1s cubic-bezier(.2,.7,.2,1), filter .18s ease; }
   .qpct{ font-family:'IBM Plex Mono',monospace; font-size:.82rem; text-align:right; }
 
   /* Legend */
@@ -155,7 +157,7 @@
   .pairing-names .vs{ color:var(--fg-muted); font-style:italic; font-size:.9em; margin:0 6px;}
   .pairing-freq{ font-family:'IBM Plex Mono',monospace; font-size:.78rem; color:var(--fg-muted); }
   .duel-bar{ display:flex; height:26px; border-radius:3px; overflow:hidden; margin-top:10px; }
-  .duel-seg{ display:flex; align-items:center; font-family:'IBM Plex Mono',monospace; font-size:.78rem; color:#fff; padding-left:8px; transition:width 1s ease;}
+  .duel-seg{ display:flex; align-items:center; font-family:'IBM Plex Mono',monospace; font-size:.78rem; color:#fff; padding-left:8px; transition:width 1s ease, filter .18s ease;}
 
   /* Final ranking */
   .final-row{ display:grid; grid-template-columns:44px 1fr 100px; align-items:center; gap:16px; padding:16px 0; border-bottom:1px solid var(--rule); }
@@ -166,9 +168,71 @@
   .final-pct{ font-family:'Fraunces',serif; font-style:italic; font-size:1.7rem; text-align:right; }
   .final-pct small{ font-family:'IBM Plex Mono',monospace; font-style:normal; font-size:.55em; color:var(--fg-muted); display:block; }
 
+  .row,.qrow,.pairing,.final-row,.simulation-duel{transition:background .18s ease;}
+  .row:hover,.qrow:hover,.pairing:hover,.final-row:hover,.simulation-duel:hover{background:var(--hover);}
+  .row:hover .fill,.qrow:hover .qfill,.pairing:hover .duel-seg,.simulation-duel-bar:hover .simulation-duel-seg{filter:brightness(1.14) saturate(1.08);}
+  .has-tooltip:focus-visible{outline:2px solid var(--gold); outline-offset:3px;}
+  .chart-tooltip{
+    position:fixed; z-index:1000; max-width:290px; padding:10px 12px; border-radius:4px;
+    background:var(--fg); color:var(--bg); box-shadow:0 6px 24px rgba(0,0,0,.18);
+    font-family:'IBM Plex Mono',monospace; font-size:.72rem; line-height:1.55; pointer-events:none;
+  }
+  .chart-tooltip[hidden]{display:none;}
+  .chart-tooltip strong{font-family:'Inter',sans-serif; font-size:.82rem;}
+
+  .victory-panel{
+    display:grid; grid-template-columns:minmax(0,1.35fr) minmax(230px,.65fr);
+    gap:28px; align-items:center; margin:34px 0 42px; padding:26px;
+    background:var(--bg); border:1px solid var(--rule); border-radius:6px;
+  }
+  .victory-hexagon{min-width:0;}
+  .victory-hexagon svg{display:block; width:100%; height:auto;}
+  .victory-sector{
+    stroke:var(--bg); stroke-width:2; cursor:pointer; outline:none;
+    transition:opacity .18s ease, fill-opacity .18s ease, stroke .18s ease;
+  }
+  .victory-sector:hover,.victory-sector:focus-visible,.victory-sector.is-active{fill-opacity:.28; stroke:var(--fg);}
+  .victory-outline{fill:none; stroke:var(--rule-strong); stroke-width:1.5; pointer-events:none;}
+  .victory-point{
+    stroke:var(--bg); stroke-width:.45; cursor:pointer; transform-box:fill-box; transform-origin:center;
+    transition:opacity .18s ease, transform .18s ease, filter .18s ease;
+  }
+  .victory-point:hover{transform:scale(1.25); filter:brightness(1.2);}
+  .victory-sector.is-muted,.victory-point.is-muted{opacity:.14;}
+  .victory-sector-label{
+    fill:var(--fg-muted); font-family:'IBM Plex Mono',monospace; font-size:11px;
+    text-anchor:middle; dominant-baseline:middle; pointer-events:none;
+  }
+  .victory-list{display:flex; flex-direction:column; gap:8px; margin:0; padding:0; list-style:none;}
+  .victory-legend-item{display:flex;}
+  .victory-item{
+    display:grid; grid-template-columns:12px 1fr auto; gap:10px; align-items:start; width:100%;
+    padding:8px; border:1px solid transparent; border-radius:4px; background:transparent; color:inherit;
+    font:inherit; text-align:left; cursor:pointer;
+    transition:opacity .18s ease, background .18s ease, border-color .18s ease;
+  }
+  .victory-item:hover,.victory-item:focus-visible,.victory-item.is-active{background:var(--bg); border-color:var(--rule-strong);}
+  .victory-item.is-active{border-color:var(--gold);}
+  .victory-item.is-muted{opacity:.35;}
+  .victory-swatch{width:10px; height:10px; border-radius:50%; margin-top:5px;}
+  .victory-name{font-size:.86rem; font-weight:500; line-height:1.35;}
+  .victory-party{
+    display:block; margin-top:3px; color:var(--fg-muted); font-family:'IBM Plex Mono',monospace;
+    font-size:.66rem; font-weight:400; line-height:1.45;
+  }
+  .victory-value{font-family:'IBM Plex Mono',monospace; font-size:.78rem; text-align:right; white-space:nowrap;}
+  .victory-points{display:block; margin-top:3px; color:var(--fg-muted); font-size:.64rem;}
+  .victory-note{
+    grid-column:1/-1; margin:0; padding-top:16px; border-top:1px solid var(--rule);
+    color:var(--fg-muted); font-family:'IBM Plex Mono',monospace; font-size:.7rem; line-height:1.6;
+  }
+  @media(prefers-reduced-motion:reduce){
+    .fill,.qfill,.duel-seg,.simulation-duel-seg,.victory-sector,.victory-point,.victory-item{transition:none;}
+  }
+
   /* Draw / simulation */
   .drawbox{
-    background:var(--bg-elev); border-radius:6px; padding:32px 30px; margin-bottom:40px;
+    background:var(--bg); border:1px solid var(--rule); border-radius:6px; padding:32px 30px; margin-bottom:40px;
   }
   .btn{
     font-family:'IBM Plex Mono',monospace; font-size:.82rem; letter-spacing:.02em;
@@ -208,7 +272,7 @@
     transition: background .2s ease;
   }
   .nav-arrow:hover{
-    background: var(--bg-elev);
+    background: var(--hover);
   }
   .nav-arrow:disabled{
     opacity: 0.5;
@@ -253,7 +317,7 @@
     font-family: 'IBM Plex Mono', monospace;
     font-size: 0.8rem;
     color: #fff;
-    transition: width 1s ease;
+    transition: width 1s ease, filter .18s ease;
   }
 
   /* Methodology */
@@ -261,7 +325,7 @@
   .meth strong{ color:var(--fg); font-weight:600; }
   .meth .warn{
     border:1px solid var(--rule-strong); border-radius:6px; padding:20px 22px; margin:26px 0;
-    font-size:.88rem; line-height:1.7; background:var(--bg-elev);
+    font-size:.88rem; line-height:1.7; background:var(--bg);
   }
   .sources{ font-family:'IBM Plex Mono',monospace; font-size:.78rem; color:var(--fg-muted); line-height:2; }
 
@@ -275,7 +339,7 @@
 
   .rerun-line{
     display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px;
-    margin:40px 0 44px; padding:18px 22px; background:var(--bg-elev); border-radius:6px;
+    margin:40px 0 44px; padding:18px 22px; background:var(--bg); border:1px solid var(--rule); border-radius:6px;
   }
   .rerun-line .txt{ font-family:'IBM Plex Mono',monospace; font-size:.78rem; color:var(--fg-muted); }
   .rerun-line .txt b{ color:var(--fg); }
@@ -283,6 +347,7 @@
   @media(max-width:640px){
     .row, .qrow{ grid-template-columns:110px 1fr 70px; gap:10px; }
     .final-row{ grid-template-columns:32px 1fr 78px; }
+    .victory-panel{grid-template-columns:1fr; gap:22px; padding:18px;}
     .simulation-nav{
       margin-bottom: 16px;
     }
@@ -290,6 +355,8 @@
 </style>
 </head>
 <body>
+
+<div id="chartTooltip" class="chart-tooltip" role="tooltip" hidden></div>
 
 <div class="topbar">
   <button class="toggle" id="themeToggle" aria-label="Changer de thème">🌙</button>
@@ -335,17 +402,22 @@
 
 <section id="resultat">
   <div class="sec-head"><span class="sec-num">04 —</span><h2 class="sec-title">Qui remporte l'Élysée</h2></div>
-  <p class="sec-intro">Part des simulations remportée par chaque candidat, tous scénarios confondus.</p>
+  <p class="sec-intro">Part des simulations remportée par chaque candidat, tous scénarios confondus. L'hexagone représente les six candidats ayant les plus grandes chances de victoire.</p>
+  <div class="victory-panel">
+    <div id="victoryHexagon" class="victory-hexagon"></div>
+    <ul id="victoryLegend" class="victory-list" aria-label="Candidats favoris"></ul>
+    <p class="victory-note">Survole les graphiques pour afficher le détail. Clique sur un secteur, un point ou un nom pour isoler un candidat ; clique à nouveau pour réinitialiser. 1 point = 0,5 % de chances de victoire, avec arrondi à l'entier le plus proche.</p>
+  </div>
   <div id="finalList"></div>
 </section>
 
 <section id="tirage">
-  <div class="sec-head"><span class="sec-num">05 —</span><h2 class="sec-title">Simulations statiques</h2></div>
-  <p class="sec-intro">10 simulations statiques. Utilisez les flèches pour naviguer entre elles. Chaque simulation affiche les 5 premiers candidats du 1er tour (triés par ordre décroissant) et le duel du second tour.</p>
+  <div class="sec-head"><span class="sec-num">05 —</span><h2 class="sec-title">Exemples de simulations</h2></div>
+  <p class="sec-intro">10 exemples de tirages issus des simulations. Utilisez les flèches pour naviguer entre eux. Chaque scénario affiche les 5 premiers candidats du 1er tour, triés par score décroissant, et le duel du second tour.</p>
   <div class="drawbox">
     <div class="simulation-nav">
       <button class="nav-arrow" id="prevBtn" disabled>←</button>
-      <span class="simulation-counter">Simulation <b id="currentSim">1</b> / 1000</span>
+      <span class="simulation-counter">Simulation <b id="currentSim">1</b> / 10000</span>
       <button class="nav-arrow" id="nextBtn">→</button>
     </div>
     <div class="simulation-content" id="simulationContent">
@@ -356,21 +428,23 @@
 
 <section id="methodologie" class="meth">
   <div class="sec-head"><span class="sec-num">06 —</span><h2 class="sec-title">Méthodologie & limites</h2></div>
-  <p>Les données affichées sont <strong>statiques et pré-calculées</strong>. Elles doivent être modifiées directement dans le code source pour être mises à jour.</p>
-  <p>Chaque simulation affiche un premier tour avec les 5 premiers candidats (triés par ordre décroissant) et un second tour avec le duel correspondant.</p>
+  <p>Ce simulateur s’appuie sur le principe de <strong>Monte-Carlo</strong> : plutôt que de chercher un résultat unique, le modèle génère un grand nombre de scénarios électoraux en faisant varier les scores du premier tour dans les fourchettes définies pour chaque candidat.</p>
+  <p>Dans chaque tirage, les candidats sont classés, puis les deux premiers s’affrontent au second tour selon les hypothèses de report de voix du modèle. La répétition de ces scénarios permet de calculer les fréquences de qualification au second tour, d’apparition des duels et de victoire de chaque candidat.</p>
+  <p>Les pourcentages affichés sont donc des <strong>fréquences observées dans les simulations</strong>, et non des probabilités mesurées dans la population. Les exemples de tirages permettent d’examiner des scénarios particuliers, tandis que les graphiques agrègent les résultats de l’ensemble des simulations.</p>
+  <p>Les valeurs sont enregistrées dans le code source après le calcul des 10 000 simulations et doivent y être actualisées après une nouvelle exécution du modèle.</p>
   <div class="warn">
-    <strong>Ce que ce modèle n'est pas :</strong> une prévision. Il s'agit uniquement d'un outil d'affichage pour visualiser des données déjà calculées ailleurs.
+    <strong>Des simulations, pas des prédictions :</strong> ce travail ne prédit pas le résultat de l’élection et ne remplace pas un sondage. Les issues dépendent entièrement des hypothèses, des fourchettes et des reports de voix choisis ; d’autres paramètres peuvent produire des résultats très différents.
   </div>
 </section>
 
 <div class="wrap">
   <div class="rerun-line">
-    <span class="txt">Affichage de <b>10 simulations statiques</b>.</span>
+    <span class="txt">Exploration de <b>10 exemples de simulations</b>.</span>
   </div>
 </div>
 
 <footer>
-  <span>Simulateur présidentielle 2027 — exercice de style, pas une prévision · <a href="#methodologie">Méthodologie</a></span>
+  <span>Simulateur présidentielle 2027 — simulations Monte-Carlo, pas des prédictions · <a href="#methodologie">Méthodologie</a></span>
   <span>2026 — 2027</span>
 </footer>
 
@@ -391,7 +465,7 @@
 
 
   /* =============================================
-     SECTION MODIFIABLE : DONNÉES STATIQUES À AFFICHER
+     SECTION MODIFIABLE : DONNÉES DES SIMULATIONS À AFFICHER
      ============================================= */
 
   // --- 1. DONNÉES DU PREMIER TOUR (AVEC MARGES D'ERREUR HAUTE ET BASSE) ---
@@ -469,141 +543,141 @@
     {
       id: 1,
       round1: [
-        {id:'lepen', name:'Marine Le Pen', party:'RN', score:27.5, pos:88},
-        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:23.4, pos:-82},
-        {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:32, pos:8},
-        {id:'retailleau', name:'Bruno Retailleau', party:'LR', score:4.5, pos:48},
-        {id:'glucksmann', name:'Raphaël Glucksmann', party:'PP / PS', score:11, pos:-32}
+        {id:'lepen', name:'Marine Le Pen', party:'RN', score:28.6961, pos:88},
+        {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:20.5169, pos:8},
+        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:19.5112, pos:-82},
+        {id:'glucksmann', name:'Raphaël Glucksmann', party:'PP / PS', score:13.3985, pos:-32},
+        {id:'roussel', name:'Fabien Roussel', party:'PCF', score:9.7015, pos:-82}
       ],
       round2: {
-        candidate1: {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:61.9, pos:8},
-        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:38.1, pos:82}
+        candidate1: {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:46.5116, pos:8},
+        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:53.4884, pos:88}
       }
     },
     {
-      id: 13,
+      id: 1577,
       round1: [
-        {id:'lepen', name:'Marine Le Pen', party:'RN', score:36.6, pos:88},
-        {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:24.4, pos:8},
-        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:7.8, pos:-82},
-        {id:'zemmour', name:'Eric Zemmour', party:'Reconquête', score:11.9, pos:98},
-        {id:'retailleau', name:'Bruno Retailleau', party:'LR', score:6.3, pos:48}
+        {id:'lepen', name:'Marine Le Pen', party:'RN', score:33.1838, pos:88},
+        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:31.6379, pos:-82},
+        {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:14.1719, pos:8},
+        {id:'glucksmann', name:'Raphaël Glucksmann', party:'PP / PS', score:13.8917, pos:-32},
+        {id:'zemmour', name:'Eric Zemmour', party:'Reconquête', score:6.6108, pos:88}
       ],
       round2: {
-        candidate1: {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:44.2, pos:8},
-        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:55.8, pos:82}
+        candidate1: {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:35.2876, pos:-82},
+        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:64.7124, pos:88}
       }
     },
     {
-      id: 27,
+      id: 2577,
       round1: [
-        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:10, pos:-82},
-        {id:'lepen', name:'Marine Le Pen', party:'RN', score:29.9, pos:88},
-        {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:24.7, pos:8},
-        {id:'tondelier', name:'Marine Tondelier', party:'Les Ecologistes', score:9, pos:-32},
-        {id:'retailleau', name:'Bruno Retailleau', party:'LR', score:10.5, pos:48}
+        {id:'lepen', name:'Marine Le Pen', party:'RN', score:38.9633, pos:88},
+        {id:'glucksmann', name:'Raphaël Glucksmann', party:'PP / PS', score:26.7496, pos:-32},
+        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:13.8843, pos:-82},
+        {id:'attal', name:'Gabriel Attal', party:'Renaissance', score:12.0524, pos:8},
+        {id:'zemmour', name:'Eric Zemmour', party:'Reconquête', score:6.2872, pos:88}
       ],
       round2: {
-        candidate1: {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:56.1, pos:8},
-        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:43.9, pos:82}
+        candidate1: {id:'glucksmann', name:'Raphaël Glucksmann', party:'PP / PS', score:58.4768, pos:-32},
+        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:41.5232, pos:88}
       }
     },
     {
-      id: 42,
+      id: 3577,
       round1: [
-        {id:'lepen', name:'Marine Le Pen', party:'RN', score:36.8, pos:88},
-        {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:14.4, pos:8},
-        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:20.9, pos:-82},
-        {id:'zemmour', name:'Eric Zemmour', party:'Reconquête', score:8.5, pos:98},
-        {id:'glucksmann', name:'Raphaël Glucksmann', party:'PP / PS', score:8.6, pos:-32}
+        {id:'lepen', name:'Marine Le Pen', party:'RN', score:27.2266, pos:88},
+        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:25.8040, pos:-82},
+        {id:'lisnard', name:'David Lisnard', party:'Nouvelle Energie', score:14.9472, pos:48},
+        {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:14.0533, pos:8},
+        {id:'hollande', name:'François Hollande', party:'PS', score:7.1461, pos:-32}
       ],
       round2: {
-        candidate1: {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:30.3, pos:-82},
-        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:69.7, pos:82}
+        candidate1: {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:38.8175, pos:-82},
+        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:61.1825, pos:88}
       }
     },
     {
-      id: 348,
+      id: 4577,
       round1: [
-        {id:'lepen', name:'Marine Le Pen', party:'RN', score:46.6, pos:88},
-        {id:'zemmour', name:'Eric Zemmour', party:'Reconquête', score:6.8, pos:92},
-        {id:'attal', name:'Gabriel Attal', party:'Renaissance', score:9, pos:8},
-        {id:'glucksmann', name:'Raphaël Glucksmann', party:'PP / PS', score:9.9, pos:-32},
-        {id:'retailleau', name:'Bruno Retailleau', party:'LR', score:15.2, pos:48}
+        {id:'lepen', name:'Marine Le Pen', party:'RN', score:27.1086, pos:88},
+        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:24.4835, pos:-82},
+        {id:'lisnard', name:'David Lisnard', party:'Nouvelle Energie', score:18.9793, pos:48},
+        {id:'glucksmann', name:'Raphaël Glucksmann', party:'PP / PS', score:13.9135, pos:-32},
+        {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:6.5230, pos:8}
       ],
       round2: {
-        candidate1: {id:'retailleau', name:'Bruno Retailleau', party:'LR', score:47.3, pos:48},
-        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:52.7, pos:82}
+        candidate1: {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:34.5771, pos:-82},
+        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:65.4229, pos:88}
       }
     },
     {
-      id: 501,
+      id: 5577,
       round1: [
-        {id:'lepen', name:'Marine Le Pen', party:'RN', score:35.7, pos:88},
-        {id:'attal', name:'Gabriel Attal', party:'Renaissance', score:13.6, pos:8},
-        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:22.8, pos:-82},
-        {id:'retailleau', name:'Bruno Retailleau', party:'LR', score:5.7, pos:48},
-        {id:'glucksmann', name:'Raphaël Glucksmann', party:'PP / PS', score:10, pos:-32}
+        {id:'lepen', name:'Marine Le Pen', party:'RN', score:41.0754, pos:88},
+        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:19.2012, pos:-82},
+        {id:'lisnard', name:'David Lisnard', party:'Nouvelle Energie', score:16.4308, pos:48},
+        {id:'glucksmann', name:'Raphaël Glucksmann', party:'PP / PS', score:14.7655, pos:-32},
+        {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:3.9437, pos:8}
       ],
       round2: {
-        candidate1: {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:46.1, pos:-82},
-        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:53.9, pos:82}
+        candidate1: {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:25.0662, pos:-82},
+        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:74.9338, pos:88}
       }
     },
     {
-      id: 577,
+      id: 6577,
       round1: [
-        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:6.9, pos:-82},
-        {id:'lepen', name:'Marine Le Pen', party:'RN', score:39.2, pos:88},
-        {id:'attal', name:'Gabriel Attal', party:'Renaissance', score:16.2, pos:8},
-        {id:'glucksmann', name:'Raphaël Glucksmann', party:'PP / PS', score:10.1, pos:-32},
-        {id:'tondelier', name:'Marine Tondelier', party:'Les Ecologistes', score:8.8, pos:-32}
+        {id:'lepen', name:'Marine Le Pen', party:'RN', score:21.5016, pos:88},
+        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:18.0771, pos:-82},
+        {id:'lisnard', name:'David Lisnard', party:'Nouvelle Energie', score:16.2169, pos:48},
+        {id:'retailleau', name:'Bruno Retailleau', party:'LR', score:13.0829, pos:48},
+        {id:'glucksmann', name:'Raphaël Glucksmann', party:'PP / PS', score:12.3658, pos:-32}
       ],
       round2: {
-        candidate1: {id:'attal', name:'Gabriel Attal', party:'Renaissance', score:39.6, pos:8},
-        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:60.4, pos:88}
+        candidate1: {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:29.4052, pos:-82},
+        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:70.5948, pos:88}
       }
     },
     {
-      id: 601,
+      id: 7577,
       round1: [
-        {id:'lepen', name:'Marine Le Pen', party:'RN', score:33, pos:88},
-        {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:28.3, pos:8},
-        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:18.6, pos:-82},
-        {id:'hollande', name:'François Hollande', party:'PS', score:9.2, pos:-32},
-        {id:'tondelier', name:'Marine Tondelier', party:'Les Ecologistes', score:6, pos:-32}
+        {id:'lepen', name:'Marine Le Pen', party:'RN', score:30.6690, pos:88},
+        {id:'lisnard', name:'David Lisnard', party:'Nouvelle Energie', score:24.3499, pos:48},
+        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:20.6324, pos:-82},
+        {id:'glucksmann', name:'Raphaël Glucksmann', party:'PP / PS', score:7.2310, pos:-32},
+        {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:4.8017, pos:8}
       ],
       round2: {
-        candidate1: {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:55.4, pos:8},
-        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:44.6, pos:82}
+        candidate1: {id:'lisnard', name:'David Lisnard', party:'Nouvelle Energie', score:54.6021, pos:48},
+        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:45.3979, pos:88}
       }
     },
     {
-      id: 727,
+      id: 8577,
       round1: [
-        {id:'lepen', name:'Marine Le Pen', party:'RN', score:25.8, pos:88},
-        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:18.1, pos:-82},
-        {id:'attal', name:'Gabriel Attal', party:'Renaissance', score:17.1, pos:8},
-        {id:'retailleau', name:'Bruno Retailleau', party:'LR', score:13.2, pos:48},
-        {id:'hollande', name:'François Hollande', party:'PS', score:8, pos:-32}
+        {id:'lepen', name:'Marine Le Pen', party:'RN', score:31.7888, pos:88},
+        {id:'lisnard', name:'David Lisnard', party:'Nouvelle Energie', score:30.2449, pos:48},
+        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:17.2680, pos:-82},
+        {id:'glucksmann', name:'Raphaël Glucksmann', party:'PP / PS', score:9.7606, pos:-32},
+        {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:7.5771, pos:8}
       ],
       round2: {
-        candidate1: {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:37.4, pos:-82},
-        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:62.6, pos:82}
+        candidate1: {id:'lisnard', name:'David Lisnard', party:'Nouvelle Energie', score:61.2244, pos:48},
+        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:38.7756, pos:88}
       }
     },
     {
-      id: 998,
+      id: 10000,
       round1: [
-        {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:14.5, pos:8},
-        {id:'lepen', name:'Marine Le Pen', party:'RN', score:25.3, pos:88},
-        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:20.1, pos:-82},
-        {id:'attal', name:'Gabriel Attal', party:'Renaissance', score:6.1, pos:8},
-        {id:'retailleau', name:'Bruno Retailleau', party:'LR', score:15.6, pos:48}
+        {id:'lepen', name:'Marine Le Pen', party:'RN', score:31.5458, pos:88},
+        {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:21.2036, pos:-82},
+        {id:'philippe', name:'Édouard Philippe', party:'Horizons', score:11.4391, pos:8},
+        {id:'glucksmann', name:'Raphaël Glucksmann', party:'PP / PS', score:9.5277, pos:-32},
+        {id:'retailleau', name:'Bruno Retailleau', party:'LR', score:7.9365, pos:48}
       ],
       round2: {
-        candidate1: {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:47.4, pos:-82},
-        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:52.6, pos:82}
+        candidate1: {id:'melenchon', name:'Jean-Luc Mélenchon', party:'LFI', score:44.3256, pos:-82},
+        candidate2: {id:'lepen', name:'Marine Le Pen', party:'RN', score:55.6744, pos:88}
       }
     }
   ];
@@ -626,6 +700,79 @@
 
   function fmt1(x){ return x.toFixed(1).replace('.',','); }
 
+  var tooltip = document.getElementById('chartTooltip');
+  var activeCandidateIndex = null;
+
+  function positionTooltip(event){
+    var x = event.clientX;
+    var y = event.clientY;
+    if(typeof x !== 'number' || typeof y !== 'number'){
+      var rect = event.currentTarget.getBoundingClientRect();
+      x = rect.left + rect.width / 2;
+      y = rect.top;
+    }
+    var left = x + 16;
+    var top = y + 16;
+    if(left + tooltip.offsetWidth > window.innerWidth - 8) left = x - tooltip.offsetWidth - 16;
+    if(top + tooltip.offsetHeight > window.innerHeight - 8) top = y - tooltip.offsetHeight - 16;
+    tooltip.style.left = Math.max(8, left) + 'px';
+    tooltip.style.top = Math.max(8, top) + 'px';
+  }
+
+  function showTooltip(event, content){
+    tooltip.innerHTML = content;
+    tooltip.hidden = false;
+    positionTooltip(event);
+  }
+
+  function hideTooltip(){
+    tooltip.hidden = true;
+  }
+
+  function bindTooltip(element, content, label){
+    element.classList.add('has-tooltip');
+    if(label) element.setAttribute('aria-label', label);
+    if(element.tagName !== 'BUTTON') element.setAttribute('tabindex', '0');
+    element.addEventListener('mouseenter', function(event){ showTooltip(event, content); });
+    element.addEventListener('mousemove', positionTooltip);
+    element.addEventListener('mouseleave', hideTooltip);
+    element.addEventListener('focus', function(event){ showTooltip(event, content); });
+    element.addEventListener('blur', hideTooltip);
+  }
+
+  function candidateTooltip(candidate, pointCount, isPoint){
+    var content = '<strong>'+candidate.name+'</strong><br>'+candidate.party+'<br>'+
+      fmt1(candidate.winPct)+' % de victoires<br>'+pointCount+' point'+(pointCount > 1 ? 's' : '')+' × 0,5 %';
+    if(isPoint) content += '<br>Ce point représente 0,5 %';
+    return content;
+  }
+
+  function setCandidateSelection(index, container, legend){
+    activeCandidateIndex = activeCandidateIndex === index ? null : index;
+    var nodes = container.querySelectorAll('[data-candidate]');
+    Array.prototype.forEach.call(nodes, function(node){
+      var nodeIndex = Number(node.getAttribute('data-candidate'));
+      var active = activeCandidateIndex === nodeIndex;
+      var muted = activeCandidateIndex !== null && !active;
+      node.classList.toggle('is-active', active);
+      node.classList.toggle('is-muted', muted);
+      if(node.classList.contains('victory-sector')) node.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    var buttons = legend.querySelectorAll('.victory-item');
+    Array.prototype.forEach.call(buttons, function(button){
+      var active = activeCandidateIndex === Number(button.getAttribute('data-candidate'));
+      var muted = activeCandidateIndex !== null && !active;
+      button.classList.toggle('is-active', active);
+      button.classList.toggle('is-muted', muted);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function candidateEventTarget(target){
+    if(!target || !target.closest) return null;
+    return target.closest('[data-candidate]');
+  }
+
   /* ---------------- RENDER ---------------- */
   function renderRound1(){
     var el = document.getElementById('round1List');
@@ -642,6 +789,7 @@
         '<div class="track"><div class="fill" data-w="'+widthPct+'" style="background:'+colorFor(c.pos)+'"></div>'+
           '<div class="range" style="left:'+lowPct+'%; width:'+(highPct-lowPct).toFixed(1)+'%;"></div></div>'+
         '<div class="pct">'+fmt1(c.mean)+' %<span class="rng">'+fmt1(c.lowMargin)+'–'+fmt1(c.highMargin)+'</span></div>';
+      bindTooltip(row, '<strong>'+c.name+'</strong><br>'+c.party+'<br>Moyenne : '+fmt1(c.mean)+' %<br>Fourchette : '+fmt1(c.lowMargin)+'–'+fmt1(c.highMargin)+' %', c.name+' : moyenne '+fmt1(c.mean)+' %');
       el.appendChild(row);
     });
     requestAnimationFrame(function(){
@@ -669,6 +817,7 @@
         '<div class="who"><span class="name">'+c.name+'</span></div>'+
         '<div class="qtrack"><div class="qfill" data-w="'+c.qualPct.toFixed(1)+'" style="background:'+colorFor(c.pos)+'"></div></div>'+
         '<div class="qpct">'+fmt1(c.qualPct)+' %</div>';
+      bindTooltip(row, '<strong>'+c.name+'</strong><br>Qualification : '+fmt1(c.qualPct)+' % des simulations', c.name+' : qualification '+fmt1(c.qualPct)+' %');
       el.appendChild(row);
     });
     requestAnimationFrame(function(){
@@ -693,6 +842,7 @@
           '<div class="duel-seg" data-w="'+left.share.toFixed(1)+'" style="background:'+colorFor(left.pos)+'; width:0%;">'+fmt1(left.share)+' %</div>'+
           '<div class="duel-seg" data-w="'+right.share.toFixed(1)+'" style="background:'+colorFor(right.pos)+'; width:0%; justify-content:flex-end; padding-right:8px; padding-left:0;">'+fmt1(right.share)+' %</div>'+
         '</div>';
+      bindTooltip(div, '<strong>'+left.name+' vs '+right.name+'</strong><br>'+fmt1(left.share)+' % / '+fmt1(right.share)+' %<br>Fréquence : '+fmt1(p.freqPct)+' % des simulations', left.name+' contre '+right.name+' : '+fmt1(p.freqPct)+' % des simulations');
       el.appendChild(div);
     });
     requestAnimationFrame(function(){
@@ -700,10 +850,124 @@
     });
   }
 
+  function hexagonVertex(center, radius, index){
+    var angle = (-90 + index * 60) * Math.PI / 180;
+    return {
+      x: center.x + radius * Math.cos(angle),
+      y: center.y + radius * Math.sin(angle)
+    };
+  }
+
+  function buildSectorPoints(center, start, end, count){
+    if(count === 0) return [];
+    var divisions = Math.max(1, Math.ceil((Math.sqrt(8 * count + 1) - 1) / 2));
+    var points = [];
+    for(var i = 0; i < divisions; i++){
+      for(var j = 0; j < divisions - i; j++){
+        var u = (i + 1/3) / divisions;
+        var v = (j + 1/3) / divisions;
+        points.push({
+          x: center.x + u * (start.x - center.x) + v * (end.x - center.x),
+          y: center.y + u * (start.y - center.y) + v * (end.y - center.y)
+        });
+      }
+    }
+    if(points.length === count) return points;
+    var sampled = [];
+    for(var k = 0; k < count; k++){
+      var index = Math.min(points.length - 1, Math.floor((k + 0.5) * points.length / count));
+      sampled.push(points[index]);
+    }
+    return sampled;
+  }
+
+  function renderVictoryHexagon(candidates){
+    var container = document.getElementById('victoryHexagon');
+    var legend = document.getElementById('victoryLegend');
+    var center = {x:300, y:300};
+    var radius = 240;
+    var vertices = candidates.map(function(_, index){ return hexagonVertex(center, radius, index); });
+    var outline = vertices.map(function(point){ return point.x.toFixed(2)+','+point.y.toFixed(2); }).join(' ');
+    var svg = '<svg viewBox="0 0 600 600" role="group" aria-label="Chances de victoire des six candidats favoris. Chaque point représente 0,5 %.">';
+    var labels = '';
+    activeCandidateIndex = null;
+    legend.innerHTML = '';
+
+    candidates.forEach(function(candidate, index){
+      var color = colorFor(candidate.pos);
+      var start = vertices[index];
+      var end = vertices[(index + 1) % vertices.length];
+      var pointCount = Math.round(candidate.winPct / 0.5);
+      var points = buildSectorPoints(center, start, end, pointCount);
+      var pointRadius = 5;
+      var path = 'M '+center.x+' '+center.y+' L '+start.x.toFixed(2)+' '+start.y.toFixed(2)+' L '+end.x.toFixed(2)+' '+end.y.toFixed(2)+' Z';
+      var rank = String(index + 1).padStart(2, '0');
+      svg += '<path class="victory-sector" data-candidate="'+index+'" tabindex="0" role="button" aria-pressed="false" aria-label="Isoler '+candidate.name+'" d="'+path+'" fill="'+color+'" fill-opacity="0.12"></path>';
+      points.forEach(function(point){
+        svg += '<circle class="victory-point" data-candidate="'+index+'" aria-hidden="true" cx="'+point.x.toFixed(2)+'" cy="'+point.y.toFixed(2)+'" r="'+pointRadius.toFixed(2)+'" fill="'+color+'"></circle>';
+      });
+      var label = hexagonVertex(center, 268, index + 0.5);
+      labels += '<text class="victory-sector-label" x="'+label.x.toFixed(2)+'" y="'+label.y.toFixed(2)+'">'+rank+'</text>';
+
+      var item = document.createElement('li');
+      item.className = 'victory-legend-item';
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'victory-item';
+      button.setAttribute('data-candidate', index);
+      button.setAttribute('aria-pressed', 'false');
+      button.innerHTML =
+        '<span class="victory-swatch" style="background:'+color+'"></span>'+
+        '<div class="victory-name">'+rank+' · '+candidate.name+'<span class="victory-party">'+candidate.party+'</span></div>'+
+        '<div class="victory-value">'+fmt1(candidate.winPct)+' %<span class="victory-points">'+points.length+' point'+(points.length > 1 ? 's' : '')+'</span></div>';
+      bindTooltip(button, candidateTooltip(candidate, pointCount, false), candidate.name+' : '+fmt1(candidate.winPct)+' % de victoires');
+      button.addEventListener('click', function(){
+        setCandidateSelection(index, container, legend);
+        hideTooltip();
+      });
+      item.appendChild(button);
+      legend.appendChild(item);
+    });
+
+    svg += '<polygon class="victory-outline" points="'+outline+'"></polygon>'+labels+'</svg>';
+    container.innerHTML = svg;
+    container.onmousemove = function(event){
+      var target = candidateEventTarget(event.target);
+      if(!target){ hideTooltip(); return; }
+      var index = Number(target.getAttribute('data-candidate'));
+      var candidate = candidates[index];
+      var pointCount = Math.round(candidate.winPct / 0.5);
+      showTooltip(event, candidateTooltip(candidate, pointCount, target.classList.contains('victory-point')));
+    };
+    container.onmouseleave = hideTooltip;
+    container.onclick = function(event){
+      var target = candidateEventTarget(event.target);
+      if(!target) return;
+      setCandidateSelection(Number(target.getAttribute('data-candidate')), container, legend);
+      hideTooltip();
+    };
+    container.onfocusin = function(event){
+      var target = candidateEventTarget(event.target);
+      if(!target) return;
+      var index = Number(target.getAttribute('data-candidate'));
+      var candidate = candidates[index];
+      showTooltip(event, candidateTooltip(candidate, Math.round(candidate.winPct / 0.5), false));
+    };
+    container.onfocusout = hideTooltip;
+    container.onkeydown = function(event){
+      if(event.key !== 'Enter' && event.key !== ' ') return;
+      var target = candidateEventTarget(event.target);
+      if(!target || !target.classList.contains('victory-sector')) return;
+      event.preventDefault();
+      setCandidateSelection(Number(target.getAttribute('data-candidate')), container, legend);
+    };
+  }
+
   function renderFinal(){
     var el = document.getElementById('finalList');
     el.innerHTML = '';
     var order = FINAL_DATA.slice().sort(function(a,b){return b.winPct-a.winPct;});
+    renderVictoryHexagon(order.slice(0, 6));
     var rank = 0;
     order.forEach(function(c){
       if(c.winPct < 0.05) return;
@@ -714,6 +978,7 @@
         '<div class="final-rank">'+String(rank).padStart(2,'0')+'</div>'+
         '<div class="final-name">'+c.name+'<span class="p">'+c.party+'</span></div>'+
         '<div class="final-pct" style="color:'+colorFor(c.pos)+'">'+fmt1(c.winPct)+'<small>% des simulations</small></div>';
+      bindTooltip(row, '<strong>'+c.name+'</strong><br>'+c.party+'<br>Victoire : '+fmt1(c.winPct)+' % des simulations', c.name+' : '+fmt1(c.winPct)+' % de victoires');
       el.appendChild(row);
     });
   }
@@ -740,6 +1005,7 @@
         '<div class="who"><span class="name">' + candidate.name + '</span><span class="party">' + candidate.party + '</span></div>' +
         '<div class="track"><div class="fill" data-w="' + widthPct + '" style="background:' + colorFor(candidate.pos) + '"></div></div>' +
         '<div class="pct">' + fmt1(candidate.score) + ' %</div>';
+      bindTooltip(row, '<strong>'+candidate.name+'</strong><br>'+candidate.party+'<br>Score : '+fmt1(candidate.score)+' %<br>Simulation n° '+simulation.id, candidate.name+' : '+fmt1(candidate.score)+' % dans la simulation '+simulation.id);
       round1Div.appendChild(row);
     });
     container.appendChild(round1Div);
@@ -765,6 +1031,7 @@
     seg1.style.width = '0%';
     seg1.dataset.w = simulation.round2.candidate1.score.toFixed(1);
     seg1.innerHTML = fmt1(simulation.round2.candidate1.score) + ' %';
+    bindTooltip(seg1, '<strong>'+simulation.round2.candidate1.name+'</strong><br>'+simulation.round2.candidate1.party+'<br>Second tour : '+fmt1(simulation.round2.candidate1.score)+' %<br>Simulation n° '+simulation.id, simulation.round2.candidate1.name+' : '+fmt1(simulation.round2.candidate1.score)+' % au second tour');
     duelBar.appendChild(seg1);
 
     var seg2 = document.createElement('div');
@@ -776,6 +1043,7 @@
     seg2.style.paddingLeft = '0';
     seg2.dataset.w = simulation.round2.candidate2.score.toFixed(1);
     seg2.innerHTML = fmt1(simulation.round2.candidate2.score) + ' %';
+    bindTooltip(seg2, '<strong>'+simulation.round2.candidate2.name+'</strong><br>'+simulation.round2.candidate2.party+'<br>Second tour : '+fmt1(simulation.round2.candidate2.score)+' %<br>Simulation n° '+simulation.id, simulation.round2.candidate2.name+' : '+fmt1(simulation.round2.candidate2.score)+' % au second tour');
     duelBar.appendChild(seg2);
 
     duelDiv.appendChild(duelBar);
